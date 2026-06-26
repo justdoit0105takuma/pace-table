@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ジョギング ペース表</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;background:#f5f5f7;color:#1d1d1f;min-height:100vh;padding-bottom:40px}
+header{background:#fff;border-bottom:0.5px solid #d2d2d7;padding:16px;position:sticky;top:0;z-index:10}
+h1{font-size:17px;font-weight:600;letter-spacing:-0.3px;margin-bottom:12px}
+.controls{display:flex;gap:8px}
+select{flex:1;font-size:14px;padding:8px 10px;border-radius:10px;border:0.5px solid #c7c7cc;background:#f5f5f7;color:#1d1d1f;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238e8e93' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+main{padding:12px}
+.card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;border:0.5px solid #e5e5ea}
+.card.hl{border:2px solid #0071e3;background:#f0f6ff}
+.top-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}
+.b-easy{background:#d1f5e0;color:#1a6c3a}
+.b-fat{background:#cff5ee;color:#0a5c4a}
+.b-mid{background:#fef3cc;color:#7a5300}
+.b-tempo{background:#fde0df;color:#c0392b}
+.b-int{background:#ede0fc;color:#5b2d96}
+.zone-sub{font-size:12px;color:#8e8e93}
+.pace{font-size:26px;font-weight:700;letter-spacing:-1px;color:#1d1d1f;line-height:1}
+.pace span{font-size:13px;font-weight:400;color:#8e8e93;margin-left:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.box{background:#f5f5f7;border-radius:10px;padding:8px 10px}
+.box-label{font-size:11px;color:#8e8e93;margin-bottom:2px}
+.box-val{font-size:14px;font-weight:600;color:#1d1d1f;font-variant-numeric:tabular-nums}
+.section-label{font-size:12px;font-weight:600;color:#8e8e93;letter-spacing:0.5px;padding:8px 4px 4px;text-transform:uppercase}
+footer{text-align:center;font-size:11px;color:#aeaeb2;padding-top:8px}
+</style>
+</head>
+<body>
+<header>
+<h1>ジョギング ペース表</h1>
+<div class="controls">
+  <select id="dist" onchange="render()">
+    <option value="5">5 km</option>
+    <option value="10" selected>10 km</option>
+    <option value="21.0975">ハーフマラソン</option>
+    <option value="42.195">フルマラソン</option>
+  </select>
+  <select id="hl" onchange="render()">
+    <option value="">強調なし</option>
+    <option value="9">9:00 /km</option>
+    <option value="8">8:00 /km</option>
+    <option value="7.5">7:30 /km</option>
+    <option value="7">7:00 /km</option>
+    <option value="6.5">6:30 /km</option>
+    <option value="6">6:00 /km</option>
+    <option value="5.5">5:30 /km</option>
+    <option value="5">5:00 /km</option>
+    <option value="4.5">4:30 /km</option>
+    <option value="4">4:00 /km</option>
+    <option value="3.5">3:30 /km</option>
+    <option value="3">3:00 /km</option>
+  </select>
+</div>
+</header>
+<main id="main"></main>
+<script>
+const data=[
+  {zone:'ウォーミングアップ',sub:'ゆっくりジョグ',badge:'b-easy',minKm:9,kcal:50},
+  {zone:'イージーラン',sub:'会話できる強度',badge:'b-easy',minKm:8,kcal:52},
+  {zone:'脂肪燃焼',sub:'有酸素・LSD',badge:'b-fat',minKm:7.5,kcal:54},
+  {zone:'脂肪燃焼',sub:'有酸素・LSD',badge:'b-fat',minKm:7,kcal:56},
+  {zone:'有酸素',sub:'中強度・快調走',badge:'b-mid',minKm:6.5,kcal:59},
+  {zone:'有酸素',sub:'中強度・快調走',badge:'b-mid',minKm:6,kcal:62},
+  {zone:'テンポ走',sub:'閾値ペース',badge:'b-tempo',minKm:5.5,kcal:65},
+  {zone:'テンポ走',sub:'閾値ペース',badge:'b-tempo',minKm:5,kcal:68},
+  {zone:'レースペース',sub:'本番想定',badge:'b-tempo',minKm:4.5,kcal:72},
+  {zone:'レースペース',sub:'本番想定',badge:'b-tempo',minKm:4,kcal:76},
+  {zone:'インターバル',sub:'VO2max刺激',badge:'b-int',minKm:3.5,kcal:82},
+  {zone:'インターバル',sub:'VO2max刺激',badge:'b-int',minKm:3,kcal:88},
+];
+
+const halfGoals=[
+  {label:'サブ1:30',sec:90*60},{label:'サブ1:45',sec:105*60},{label:'サブ2:00',sec:120*60},{label:'サブ2:15',sec:135*60},{label:'サブ2:30',sec:150*60}
+];
+const fullGoals=[
+  {label:'サブ3',sec:3*3600},{label:'サブ3:30',sec:3.5*3600},{label:'サブ4',sec:4*3600},{label:'サブ4:30',sec:4.5*3600},{label:'サブ5',sec:5*3600}
+];
+
+function fmtPace(m){const mn=Math.floor(m);const s=Math.round((m-mn)*60);return mn+':'+(s<10?'0':'')+s}
+function fmtTime(totalMin){const h=Math.floor(totalMin/60);const m=Math.floor(totalMin%60);const s=Math.round((totalMin*60)%60);const ss=s<10?'0'+s:String(s);const mm=m<10?'0'+m:String(m);return h>0?h+':'+mm+':'+ss:m+':'+ss}
+function secToHMS(sec){const h=Math.floor(sec/3600);const m=Math.floor((sec%3600)/60);const s=sec%60;return h+':'+(m<10?'0':'')+m+':'+(s<10?'0':'')+s}
+function secToPace(sec,dist){const pSec=sec/dist;const m=Math.floor(pSec/60);const s=Math.round(pSec%60);return m+':'+(s<10?'0':'')+s}
+
+function render(){
+  const dist=parseFloat(document.getElementById('dist').value);
+  const hlVal=parseFloat(document.getElementById('hl').value)||null;
+  const distLabel=dist===5?'5km':dist===10?'10km':dist===21.0975?'ハーフ':'フル';
+  const el=document.getElementById('main');
+  let html='';
+
+  data.forEach(r=>{
+    const hl=hlVal&&Math.abs(r.minKm-hlVal)<0.01;
+    const t=r.minKm*dist;
+    html+=`<div class="card${hl?' hl':''}">
+<div class="top-row"><span class="badge ${r.badge}">${r.zone}</span><span class="zone-sub">${r.sub}</span></div>
+<div class="pace">${fmtPace(r.minKm)}<span>/km</span></div>
+<div class="grid">
+<div class="box"><div class="box-label">スピード</div><div class="box-val">${(60/r.minKm).toFixed(1)} km/h</div></div>
+<div class="box"><div class="box-label">${distLabel} タイム</div><div class="box-val">${fmtTime(t)}</div></div>
+<div class="box"><div class="box-label">カロリー/km</div><div class="box-val">約${r.kcal} kcal</div></div>
+<div class="box"><div class="box-label">${distLabel} 消費</div><div class="box-val">約${Math.round(r.kcal*dist)} kcal</div></div>
+</div></div>`;
+  });
+
+  html+=`<div class="section-label">目標タイム換算 — ハーフ (21.1km)</div>`;
+  halfGoals.forEach(g=>{
+    html+=`<div class="card">
+<div class="top-row"><span class="badge b-mid">${g.label}</span><span class="zone-sub">21.0975 km</span></div>
+<div class="pace">${secToPace(g.sec,21.0975)}<span>/km</span></div>
+<div class="grid">
+<div class="box"><div class="box-label">目標タイム</div><div class="box-val">${secToHMS(g.sec)}</div></div>
+<div class="box"><div class="box-label">スピード</div><div class="box-val">${(21.0975/(g.sec/3600)).toFixed(1)} km/h</div></div>
+</div></div>`;
+  });
+
+  html+=`<div class="section-label">目標タイム換算 — フル (42.195km)</div>`;
+  fullGoals.forEach(g=>{
+    html+=`<div class="card">
+<div class="top-row"><span class="badge b-tempo">${g.label}</span><span class="zone-sub">42.195 km</span></div>
+<div class="pace">${secToPace(g.sec,42.195)}<span>/km</span></div>
+<div class="grid">
+<div class="box"><div class="box-label">目標タイム</div><div class="box-val">${secToHMS(g.sec)}</div></div>
+<div class="box"><div class="box-label">スピード</div><div class="box-val">${(42.195/(g.sec/3600)).toFixed(1)} km/h</div></div>
+</div></div>`;
+  });
+
+  html+=`<footer>カロリーは体重60kgの目安</footer>`;
+  el.innerHTML=html;
+}
+render();
+</script>
+</body>
+</html>
